@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 import dataclasses
+import random
 from collections import Counter
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
 from lumen.generator.documentos import cpf_valido
-from lumen.generator.linha_do_tempo import CHAVES, TABELAS, LinhaDoTempo
+from lumen.generator.linha_do_tempo import CHAVES, TABELAS, Linha, LinhaDoTempo
 from lumen.generator.parametros import Parametros, carregar_parametros
-from lumen.generator.simulador import gerar_linha_do_tempo
+from lumen.generator.simulador import Simulador, gerar_linha_do_tempo
 
 
 @pytest.fixture(scope="module")
@@ -143,3 +144,22 @@ def test_chaves_sao_sequenciais(ld: LinhaDoTempo):
     for tabela in ("cliente", "contrato", "parcela", "pagamento"):
         chaves = sorted(ld.tabelas[tabela])
         assert chaves == list(range(1, len(chaves) + 1)), CHAVES[tabela]
+
+
+def test_regua_cortada_pelo_fim_do_horizonte_nao_vira_default(parametros: Parametros):
+    """Bug corrigido: o fim da simulação não pode ser confundido com régua esgotada."""
+    simulador = Simulador(parametros)
+    contrato = Linha(1, parametros.data_fim - timedelta(days=90), {"contrato_id": 1})
+    vencimento = parametros.data_fim - timedelta(days=10)
+
+    pagamento, cortada = simulador._regua(
+        random.Random(0), contrato, vencimento, set(), 2, pode_pagar=False
+    )
+    assert pagamento is None
+    assert cortada
+
+    pagamento, cortada = simulador._regua(
+        random.Random(0), contrato, parametros.data_inicio, set(), 2, pode_pagar=False
+    )
+    assert pagamento is None
+    assert not cortada  # régua inteira executada sem pagamento: aí sim é default

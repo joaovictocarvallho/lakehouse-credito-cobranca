@@ -60,8 +60,8 @@ mudanca_score_mensal: 0.04   # chance mensal de o cliente subir ou descer uma fa
 
 assessorias:
   - {id: 1, nome: Cobrança interna Lumen, tipo: interna}
-  - {id: 2, nome: Recupera Assessoria (fictícia), tipo: terceirizada}
-  - {id: 3, nome: Acordo Fácil Cobranças (fictícia), tipo: terceirizada}
+  - {id: 2, nome: Assessoria Alfa (fictícia), tipo: terceirizada}
+  - {id: 3, nome: Assessoria Beta (fictícia), tipo: terceirizada}
 
 # Régua de cobrança: ações a partir dos dias de atraso (DPD) da parcela.
 # p_contato: chance de a mensagem ser entregue ou de a ligação ser atendida.
