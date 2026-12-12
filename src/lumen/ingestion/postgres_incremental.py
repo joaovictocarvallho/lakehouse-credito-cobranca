@@ -154,6 +154,12 @@ def _registrar_execucao(conn: psycopg.Connection, **campos: Any) -> None:
     )
 
 
+def data_de_negocio(conn: psycopg.Connection) -> date:
+    """Data de negócio corrente do OLTP (a data simulada), usada como data lógica padrão."""
+    with conn.transaction():
+        return conn.execute("SELECT sim.data_atual()").fetchone()[0]
+
+
 # --------------------------------------------------------------------- extração
 def _consulta(cfg: ConfigIngestao, tabela: ConfigTabela, esquema: pa.Schema) -> sql.Composed:
     colunas = [n for n in esquema.names if n not in COLUNAS_LINHAGEM]
@@ -242,7 +248,8 @@ def extrair_tabela(
         # também avançou (cobre uma queda entre gravar o arquivo e o watermark)
         wm_fim = datetime.fromisoformat(pq.read_schema(destino).metadata[CHAVE_WM_FIM].decode())
         with conn.transaction():
-            gravar_watermark(conn, tabela.nome, wm_fim)
+            if tabela.modo == "incremental":
+                gravar_watermark(conn, tabela.nome, wm_fim)
             _registrar_execucao(
                 conn,
                 run_id=run_id,

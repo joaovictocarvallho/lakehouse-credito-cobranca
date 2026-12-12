@@ -66,6 +66,7 @@ addopts = "-ra --strict-markers"
 markers = [
     "integration: precisa de um PostgreSQL acessível (variáveis PG*)",
     "slow: testes demorados, fora da execução padrão do CI",
+    "e2e: pipeline de ponta a ponta pelos comandos reais",
 ]
 
 [tool.coverage.run]

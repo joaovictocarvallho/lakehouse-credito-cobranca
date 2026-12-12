@@ -278,11 +278,15 @@ class Simulador:
                 self._regua(rng, contrato, vencimento, acoes_feitas, terceirizada, pode_pagar=False)
                 continue
             if rng.random() < regras.p_atraso * risco:
-                data_pagamento = self._regua(
+                data_pagamento, horizonte_atingido = self._regua(
                     rng, contrato, vencimento, acoes_feitas, terceirizada, pode_pagar=True
                 )
                 if data_pagamento is None:
-                    inicio_default = vencimento
+                    # régua esgotada sem pagamento = default. Se o que acabou foi o
+                    # horizonte da simulação, o desfecho é desconhecido: a parcela
+                    # fica em aberto e as seguintes continuam sendo simuladas.
+                    if not horizonte_atingido:
+                        inicio_default = vencimento
                     continue
             else:
                 antecipacao = rng.randint(*self.p.pagamentos["dias_antecipacao_em_dia"])
@@ -306,12 +310,15 @@ class Simulador:
         terceirizada: int,
         *,
         pode_pagar: bool,
-    ) -> date | None:
-        """Executa a régua para uma parcela vencida. Devolve a data de pagamento, se houver."""
+    ) -> tuple[date | None, bool]:
+        """Executa a régua para uma parcela vencida.
+
+        Devolve (data de pagamento ou None, se o fim do horizonte interrompeu a régua).
+        """
         for passo in self.p.regua:
             dia = vencimento + timedelta(days=passo.dpd)
             if dia > self._fim:
-                return None
+                return None, True
             if (dia, passo.canal) in acoes_feitas:
                 continue  # régua de outra parcela já acionou este canal neste dia
             acoes_feitas.add((dia, passo.canal))
@@ -319,8 +326,8 @@ class Simulador:
             pagou = pode_pagar and contato and rng.random() < passo.p_pagamento_7d
             self._registrar_acao(rng, contrato, dia, passo, terceirizada, contato, pagou)
             if pagou:
-                return dia + timedelta(days=rng.randint(0, 6))
-        return None
+                return dia + timedelta(days=rng.randint(0, 6)), False
+        return None, False
 
     def _registrar_acao(
         self,

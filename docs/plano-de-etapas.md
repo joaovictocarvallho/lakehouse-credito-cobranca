@@ -67,8 +67,8 @@ Estimativas grosseiras, para planejamento.
 **Objetivo:** PostgreSQL normalizado (3FN) que simula o sistema de origem.
 
 - [ ] Modelos conceitual e lógico em Mermaid
-- [ ] DDL físico versionado em `sql/oltp/`, com PKs, FKs, `CHECK`, índices e trigger de `updated_at`
-- [ ] Views operacionais e carga de domínios
+- [ ] DDL físico versionado em `sql/migrations/`, com PKs, FKs, `CHECK`, índices e trigger de `updated_at`
+- [ ] Views operacionais e dicionário de dados gerado dos comentários do banco (produtos e assessorias são inseridos pelo gerador)
 - [ ] Testes de integração das constraints
 
 **Critério de conclusão:** um banco vazio recebe o esquema completo com um comando, e os testes provam as regras de integridade.
