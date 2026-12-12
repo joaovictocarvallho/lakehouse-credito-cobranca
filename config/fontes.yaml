@@ -1,0 +1,19 @@
+# Fontes externas de dados (Etapa 4).
+
+bcb_sgs:
+  # Documentação: portal de dados abertos do Banco Central (dadosabertos.bcb.gov.br)
+  url_base: https://api.bcb.gov.br/dados/serie/bcdata.sgs.{codigo}/dados
+  timeout_s: 30
+  tentativas: 3
+  # Relê os últimos N dias a cada execução, para capturar revisões da série.
+  # As sobreposições entre execuções são resolvidas na silver (última ingestão vence).
+  janela_reextracao_dias: 45
+  # A API limita consultas por período a 10 anos.
+  limite_anos_por_consulta: 10
+  series:
+    - nome: selic_meta
+      codigo: 432          # Meta Selic definida pelo Copom, % a.a., diária (confirmado no portal)
+      periodicidade: diaria
+    - nome: ipca
+      codigo: 433          # IPCA, variação % mensal: CONFIRMAR o código no portal antes de usar
+      periodicidade: mensal
