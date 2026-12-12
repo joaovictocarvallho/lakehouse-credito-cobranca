@@ -1,0 +1,6 @@
+# Normaliza finais de linha para LF (evita quebrar scripts no WSL/Linux)
+* text=auto eol=lf
+
+*.parquet binary
+*.png binary
+*.jpg binary

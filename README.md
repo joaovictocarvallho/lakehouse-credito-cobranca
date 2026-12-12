@@ -96,6 +96,20 @@ Detalhes, organização do lake e versão em nuvem em [docs/02-arquitetura.md](d
 | 11 | Testes automatizados e CI consolidado | Pendente |
 | 12 | Consumo, documentação final e apresentação | Pendente |
 
+## Como executar
+
+Pré-requisitos: WSL2 (Ubuntu) ou Linux, Docker, Git e [uv](https://docs.astral.sh/uv/). Veja o motivo das escolhas em [ADR-0001](docs/adr/0001-ambiente-e-ferramentas.md).
+
+```bash
+git clone https://github.com/joaovictocarvallho/lakehouse-credito-cobranca.git
+cd lakehouse-credito-cobranca
+cp .env.example .env        # edite a senha do PostgreSQL
+make setup                  # dependências + hooks do pre-commit
+make lint test              # verificações locais
+make up                     # sobe o PostgreSQL em Docker
+make help                   # lista todos os comandos
+```
+
 ## Documentação
 
 - [Negócio e escopo](docs/01-negocio-e-escopo.md)
