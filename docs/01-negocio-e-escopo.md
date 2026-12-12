@@ -30,7 +30,33 @@ A *Lumen Crédito* (empresa fictícia) concede empréstimo pessoal e parcelament
 9. A variação da Selic acompanha alguma mudança na inadimplência das safras? (análise exploratória, sem pretensão causal)
 10. **Pergunta operacional:** o pipeline rodou hoje, com quantas linhas, quantas rejeitadas e há quanto tempo cada tabela foi atualizada?
 
-As definições formais das métricas estão em [glossario.md](glossario.md). A priorização (MoSCoW) e a matriz "pergunta × dados necessários" serão feitas na Etapa 1.
+As definições formais das métricas estão em [glossario.md](glossario.md).
+
+### Priorização (MoSCoW) — proposta para revisão
+
+| Prioridade | Perguntas | Critério |
+| --- | --- | --- |
+| **Must** (MVP) | 1, 2, 3, 4, 5, 10 | Respondidas só com o modelo mínimo (contratos, parcelas, pagamentos, ações) e centrais para crédito e cobrança |
+| **Should** | 6, 7, 8 | Exigem regras extras (atribuição de pagamento a canal, acordos, coortes de recuperação) |
+| **Could** | 9 | Depende de fonte externa e é só exploratória |
+| **Won't** (agora) | Tempo real, modelos de ML | Fora do escopo do MVP; ver extensões no plano |
+
+### Matriz pergunta × dados necessários
+
+| Pergunta | cliente | contrato | parcela | pagamento | ação de cobrança | acordo | API BCB | controle ETL |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1. Faixas de atraso | | X | X | X | | X | | |
+| 2. Over N @ MOB M por safra | | X | X | X | | X | | |
+| 3. FPD por produto, canal e score | X (SCD2) | X | X | X | | | | |
+| 4. Roll rate | | X | X | X | | X | | |
+| 5. Eficácia por canal | | X | X | X | X | | | |
+| 6. Custo por real recuperado | | X | | X | X | | | |
+| 7. Quebra de acordos | | X | | X | | X | | |
+| 8. Recuperação em 30/60/90 dias | | X | X | X | | X | | |
+| 9. Selic × inadimplência | | X | X | X | | | X | |
+| 10. Saúde do pipeline | | | | | | | | X |
+
+A pergunta 3 exige a faixa de score **na data da concessão**, por isso a dimensão de cliente precisa guardar histórico (SCD tipo 2). Os parâmetros que o gerador usará para produzir esses dados estão em [`config/simulacao.yaml`](../config/simulacao.yaml).
 
 ## Escopo
 
