@@ -71,13 +71,15 @@ def ler_catalogo(conn: psycopg.Connection) -> list[Tabela]:
             JOIN pg_class c ON c.oid = k.conrelid
             JOIN pg_namespace n ON n.oid = c.relnamespace
             WHERE n.nspname = ANY(%s) AND k.contype IN ('c', 'u', 'f')
-            ORDER BY n.nspname, c.relname, k.contype, pg_get_constraintdef(k.oid)
             """,
             (list(SCHEMAS_DOCUMENTADOS),),
         ).fetchall()
     for schema, tabela, definicao in restricoes:
         if (schema, tabela) in tabelas:
             tabelas[(schema, tabela)].restricoes.append(definicao)
+    # ordena em Python: ORDER BY em texto depende da collation do servidor
+    for t in tabelas.values():
+        t.restricoes.sort()
     ordem = {s: i for i, s in enumerate(SCHEMAS_DOCUMENTADOS)}
     return sorted(tabelas.values(), key=lambda t: (ordem[t.schema], t.nome))
 
