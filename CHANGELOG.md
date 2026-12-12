@@ -5,6 +5,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 ## [Não lançado]
 
 ### Corrigido
+- Gerador: régua interrompida pelo fim do horizonte simulado era tratada como default, inflando a inadimplência dos últimos meses (de 20,9% para 14,6% de parcelas em aberto em nov/2027).
+- Ingestão: a data de execução padrão passa a ser a data de negócio simulada, e não o relógio da máquina; tabelas de carga completa não recebem watermark ao repetir um `run_id`.
+- Regra QR-009 compara com a data de negócio, não com o horário da ingestão.
+- Nomes das assessorias fictícias trocados por nomes claramente inventados.
 - Leituras de controle (migrações e simulador) deixavam uma transação implícita aberta, transformando transações seguintes em savepoints.
 
 ### Adicionado
