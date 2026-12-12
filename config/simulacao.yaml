@@ -1,0 +1,97 @@
+# Parâmetros do gerador de dados sintéticos (Etapa 3).
+# PROPOSTA da Etapa 1: revisar com conhecimento de negócio antes de congelar.
+# Qualquer mudança aqui altera os dados gerados; o gerador recusa a operação diária
+# se este arquivo mudar depois do bootstrap (compare o hash em sim.controle).
+
+semente: 42
+
+calendario:
+  data_inicio_historico: 2024-12-01   # primeiro dia da empresa simulada
+  data_bootstrap: 2026-11-30          # o bootstrap carrega o banco "como estava" neste dia
+  dias_futuros: 365                   # quanto a operação diária pode avançar além do bootstrap
+
+volume:
+  clientes: 5000
+  # probabilidade de um cliente ter 1, 2 ou 3 contratos ao longo do horizonte
+  contratos_por_cliente: {1: 0.65, 2: 0.25, 3: 0.10}
+  dias_entre_contratos: [60, 400]
+
+produtos:
+  - id: 1
+    nome: Empréstimo pessoal
+    tipo: emprestimo_pessoal
+    peso: 0.55
+    valor: [1000, 20000]
+    taxa_am: [0.025, 0.065]
+    parcelas: [6, 12, 18, 24]
+    fator_risco: 1.0
+  - id: 2
+    nome: Parcelamento de compra
+    tipo: parcelamento
+    peso: 0.35
+    valor: [300, 5000]
+    taxa_am: [0.015, 0.040]
+    parcelas: [3, 6, 10, 12]
+    fator_risco: 0.9
+  - id: 3
+    nome: Antecipação salarial
+    tipo: antecipacao
+    peso: 0.10
+    valor: [200, 3000]
+    taxa_am: [0.020, 0.040]
+    parcelas: [1, 2, 3]
+    fator_risco: 0.7
+
+canais_originacao:
+  app: {peso: 0.60, fator_risco: 1.0}
+  site: {peso: 0.25, fator_risco: 1.1}
+  parceiro: {peso: 0.15, fator_risco: 1.3}
+
+# p_atraso: chance de uma parcela passar do vencimento sem pagamento
+# p_default: chance de o contrato parar de pagar a partir daquela parcela
+faixas_score:
+  A: {peso: 0.15, renda_media: 9000, p_atraso: 0.03, p_default: 0.003}
+  B: {peso: 0.25, renda_media: 5500, p_atraso: 0.06, p_default: 0.008}
+  C: {peso: 0.30, renda_media: 3500, p_atraso: 0.10, p_default: 0.015}
+  D: {peso: 0.20, renda_media: 2500, p_atraso: 0.16, p_default: 0.030}
+  E: {peso: 0.10, renda_media: 1800, p_atraso: 0.25, p_default: 0.050}
+
+mudanca_score_mensal: 0.04   # chance mensal de o cliente subir ou descer uma faixa
+
+assessorias:
+  - {id: 1, nome: Cobrança interna Lumen, tipo: interna}
+  - {id: 2, nome: Recupera Assessoria (fictícia), tipo: terceirizada}
+  - {id: 3, nome: Acordo Fácil Cobranças (fictícia), tipo: terceirizada}
+
+# Régua de cobrança: ações a partir dos dias de atraso (DPD) da parcela.
+# p_contato: chance de a mensagem ser entregue ou de a ligação ser atendida.
+# p_pagamento_7d: chance de pagamento em até 7 dias, dado que houve contato.
+regua_cobranca:
+  - {dpd: 1, canal: sms, assessoria: 1, custo: 0.08, p_contato: 0.92, p_pagamento_7d: 0.22}
+  - {dpd: 3, canal: email, assessoria: 1, custo: 0.02, p_contato: 0.80, p_pagamento_7d: 0.10}
+  - {dpd: 5, canal: whatsapp, assessoria: 1, custo: 0.05, p_contato: 0.90, p_pagamento_7d: 0.28}
+  - {dpd: 10, canal: ligacao, assessoria: 1, custo: 2.50, p_contato: 0.45, p_pagamento_7d: 0.35}
+  - {dpd: 30, canal: carta, assessoria: 1, custo: 3.00, p_contato: 0.85, p_pagamento_7d: 0.08}
+  - {dpd: 45, canal: ligacao, assessoria: terceirizada, custo: 4.00, p_contato: 0.40,
+     p_pagamento_7d: 0.18, repetir_a_cada_dias: 15, ate_dpd: 180}
+
+acordos:
+  carencia_dias: 60            # só oferece acordo após 60 dias em default
+  p_acordo_mensal: 0.12
+  max_meses_oferta: 12
+  desconto: [0.10, 0.30]       # faixa inicial; cresce 3 p.p. por mês de default (teto 60%)
+  qtd_parcelas: {1: 0.25, 3: 0.25, 6: 0.25, 10: 0.15, 12: 0.10}
+  # p_quebra = base + por_parcela * qtd - por_desconto * desconto (limitado entre 3% e 70%)
+  quebra: {base: 0.10, por_parcela: 0.025, por_desconto: 0.40}
+  dias_ate_quebra: 30          # atraso na parcela do acordo que caracteriza quebra
+
+pagamentos:
+  meios: {pix: 0.60, boleto: 0.30, debito: 0.10}
+  dias_antecipacao_em_dia: [0, 5]   # pagamento em dia ocorre entre 5 dias antes e o vencimento
+
+# Problemas de qualidade injetados de propósito (tratados nas Etapas 6 e 7)
+sujeira:
+  p_pagamento_duplicado: 0.005     # reenvio do gateway: mesmo id_transacao_gateway
+  p_pagamento_registro_tardio: 0.05  # registrado de 1 a 5 dias depois do pagamento real
+  p_cidade_grafia_variante: 0.05   # "Sao Paulo", "SÃO PAULO", " são paulo"
+  p_telefone_mal_formatado: 0.03
