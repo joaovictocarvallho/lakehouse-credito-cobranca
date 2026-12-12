@@ -9,7 +9,7 @@ RUN := uv run
 DIAS ?= 1
 DATA ?= $(shell date +%F)
 
-.PHONY: help setup lint format test test-int up down db-migrate db-status db-reset dicionario seed simulate sim-resumo ingest-bcb ingest pipeline clean
+.PHONY: help setup lint format test test-int up down e2e db-migrate db-status db-reset dicionario seed simulate sim-resumo ingest-bcb ingest pipeline clean
 
 help: ## Lista os comandos disponíveis
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -31,6 +31,9 @@ test: ## Testes unitários (sem banco)
 
 test-int: ## Testes de integração (precisa do PostgreSQL de pé)
 	$(RUN) pytest -m integration
+
+e2e: ## Pipeline de ponta a ponta num banco temporário (precisa do PostgreSQL)
+	$(RUN) pytest -m e2e -v
 
 up: ## Sobe o PostgreSQL
 	docker compose up -d --wait

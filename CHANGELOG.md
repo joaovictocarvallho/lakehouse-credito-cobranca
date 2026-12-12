@@ -15,4 +15,5 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 - Etapa 4: extrator das séries do Banco Central (SGS) para a bronze, com retry, timeout, janelas de 10 anos, gravação atômica e metadados; testes com respostas simuladas.
 - Etapa 5: ingestão incremental do PostgreSQL para Parquet na bronze, com watermark, janela de segurança, cursor de servidor, gravação atômica, recuperação de watermark e auditoria em `etl.execucoes`.
 - Dicionário de dados gerado dos comentários do banco (migração V005, `make dicionario`), com teste que impede o arquivo de ficar desatualizado.
+- Teste de ponta a ponta pelos comandos reais (migrate, bootstrap, daily, ingestão) num banco exclusivo; `make e2e`.
 - Documentação de escopo, arquitetura, glossário e plano de etapas.

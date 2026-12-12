@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 import uuid
 from collections.abc import Iterator
+from contextlib import contextmanager
 
 import psycopg
 import pytest
@@ -19,8 +20,9 @@ from lumen.config import obter_configuracao
 from lumen.db.migrate import aplicar_migracoes
 
 
-@pytest.fixture(scope="session")
-def conninfo_teste() -> Iterator[str]:
+@contextmanager
+def _banco_temporario() -> Iterator[str]:
+    """Cria um banco vazio e devolve sua string de conexão; apaga no fim."""
     cfg = obter_configuracao()
     nome_banco = f"lumen_teste_{uuid.uuid4().hex[:8]}"
     try:
@@ -36,6 +38,20 @@ def conninfo_teste() -> Iterator[str]:
     finally:
         with psycopg.connect(cfg.conninfo(), autocommit=True) as admin:
             admin.execute(f'DROP DATABASE IF EXISTS "{nome_banco}" WITH (FORCE)')
+
+
+@pytest.fixture(scope="session")
+def conninfo_teste() -> Iterator[str]:
+    """Banco compartilhado pelos testes de integração da sessão."""
+    with _banco_temporario() as conninfo:
+        yield conninfo
+
+
+@pytest.fixture
+def banco_exclusivo() -> Iterator[str]:
+    """Banco vazio só para um teste (ex.: ponta a ponta)."""
+    with _banco_temporario() as conninfo:
+        yield conninfo
 
 
 @pytest.fixture(scope="session")
