@@ -27,3 +27,29 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --locked
       - run: uv run pytest -m "not integration and not slow" --cov --cov-report=term-missing
+
+  testes-integracao:
+    runs-on: ubuntu-latest
+    needs: lint
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: lumen
+          POSTGRES_PASSWORD: lumen_ci   # senha descartável, existe só dentro deste job
+          POSTGRES_DB: lumen
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: lumen
+      PGPASSWORD: lumen_ci
+      PGDATABASE: lumen
+      LUMEN_EXIGIR_PG: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --locked
+      - run: uv run pytest -m integration --cov --cov-report=term-missing
