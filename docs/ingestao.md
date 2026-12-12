@@ -5,7 +5,7 @@ A bronze guarda **cópias fiéis das fontes**, com metadados de linhagem. Nada �
 ## Regras da bronze
 
 - **Somente acréscimo:** um arquivo nunca é editado depois de escrito.
-- **Partição por data de ingestão:** `ingestion_date=AAAA-MM-DD`, a data lógica da execução (a mesma que o Airflow passará na Etapa 10).
+- **Partição por data de ingestão:** `ingestion_date=AAAA-MM-DD`, a data lógica da execução (a mesma que o Airflow passará na Etapa 10). Na ingestão do PostgreSQL, o padrão é a **data de negócio simulada** (`sim.data_atual()`), não o relógio da máquina: os dados e a partição falam da mesma data.
 - **Um arquivo por execução (`run_id`):** repetir uma execução com o mesmo `run_id` não duplica dados.
 - **Gravação atômica:** escreve num arquivo temporário e renomeia; um leitor nunca vê um arquivo pela metade.
 
@@ -106,7 +106,7 @@ Colunas de linhagem acrescentadas: `_run_id`, `_ingested_at`, `_source`, `_data_
 ### Como rodar
 
 ```bash
-make ingest                         # data de execução = hoje
+make ingest                         # data de execução = data simulada
 make pipeline DIAS=1                # simula um dia e ingere
 uv run lumen-ingestao postgres --tabela parcela --tabela pagamento
 ```

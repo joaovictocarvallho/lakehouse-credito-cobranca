@@ -14,7 +14,7 @@ from lumen.db.migrate import aplicar_migracoes, resetar
 from lumen.generator.carga import avancar_ate, carregar_bootstrap
 from lumen.generator.parametros import carregar_parametros
 from lumen.generator.simulador import gerar_linha_do_tempo
-from lumen.ingestion.postgres_incremental import extrair_todas, ler_watermark
+from lumen.ingestion.postgres_incremental import data_de_negocio, extrair_todas, ler_watermark
 
 pytestmark = pytest.mark.integration
 
@@ -126,3 +126,14 @@ def test_execucoes_ficam_registradas(banco, tmp_path):
     ).fetchall()
     assert len(linhas) == 9
     assert {s for _, s in linhas} == {"sucesso"}
+
+
+def test_data_padrao_e_a_data_de_negocio_simulada(banco, cenario):
+    parametros, _ = cenario
+    assert data_de_negocio(banco) == parametros.data_bootstrap
+
+
+def test_carga_completa_nao_cria_watermark_nem_ao_repetir(banco, tmp_path):
+    extrair_todas(banco, DIA, "run1", raiz=tmp_path, lookback=SEM_JANELA, tabelas=["produto"])
+    extrair_todas(banco, DIA, "run1", raiz=tmp_path, lookback=SEM_JANELA, tabelas=["produto"])
+    assert ler_watermark(banco, "produto") is None

@@ -10,6 +10,7 @@ import typer
 from lumen.db.conexao import conectar
 from lumen.ingestion.bcb_sgs import extrair_todas
 from lumen.ingestion.bronze import novo_run_id
+from lumen.ingestion.postgres_incremental import data_de_negocio
 from lumen.ingestion.postgres_incremental import extrair_todas as extrair_postgres
 
 app = typer.Typer(help="Ingestão de dados para a camada bronze.", no_args_is_help=True)
@@ -51,7 +52,9 @@ def bcb(
 @app.command()
 def postgres(
     data_execucao: str | None = typer.Option(
-        None, "--data-execucao", help="Data lógica da execução (AAAA-MM-DD). Padrão: hoje."
+        None,
+        "--data-execucao",
+        help="Data lógica (AAAA-MM-DD). Padrão: a data de negócio simulada (sim.data_atual()).",
     ),
     tabela: list[str] | None = typer.Option(
         None, "--tabela", help="Extrai só estas tabelas (pode repetir)."
@@ -61,7 +64,9 @@ def postgres(
     """Extrai o PostgreSQL para a bronze (incremental por watermark)."""
     execucao = run_id or novo_run_id()
     with conectar() as conn:
-        resultados = extrair_postgres(conn, _data(data_execucao), execucao, tabelas=tabela)
+        dia = date.fromisoformat(data_execucao) if data_execucao else data_de_negocio(conn)
+        resultados = extrair_postgres(conn, dia, execucao, tabelas=tabela)
+    typer.echo(f"data de execução {dia}")
     typer.echo(f"run_id {execucao}")
     for r in resultados:
         typer.echo(f"  {r.tabela:<16} {r.status:<10} {r.linhas:>8,} linhas")

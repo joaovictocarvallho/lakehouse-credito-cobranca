@@ -7,7 +7,8 @@ export
 
 RUN := uv run
 DIAS ?= 1
-DATA ?= $(shell date +%F)
+DATA ?=
+OPCAO_DATA = $(if $(DATA),--data-execucao $(DATA))
 
 .PHONY: help setup lint format test test-int up down e2e db-migrate db-status db-reset dicionario seed simulate sim-resumo ingest-bcb ingest pipeline clean
 
@@ -62,11 +63,11 @@ simulate: ## Avança a operação simulada em DIAS dias (ex.: make simulate DIAS
 sim-resumo: ## Mostra os volumes que o gerador vai produzir (sem tocar no banco)
 	$(RUN) lumen-gerador resumo
 
-ingest-bcb: ## Extrai as séries do Banco Central para a bronze (DATA=AAAA-MM-DD)
-	$(RUN) lumen-ingestao bcb --data-execucao $(DATA)
+ingest-bcb: ## Extrai as séries do Banco Central para a bronze (padrão: hoje; ou DATA=AAAA-MM-DD)
+	$(RUN) lumen-ingestao bcb $(OPCAO_DATA)
 
-ingest: ## Extrai o PostgreSQL para a bronze, incremental (DATA=AAAA-MM-DD)
-	$(RUN) lumen-ingestao postgres --data-execucao $(DATA)
+ingest: ## Extrai o PostgreSQL para a bronze (padrão: data simulada; ou DATA=AAAA-MM-DD)
+	$(RUN) lumen-ingestao postgres $(OPCAO_DATA)
 
 pipeline: simulate ingest ## Simula DIAS dias e ingere (cresce a cada etapa)
 

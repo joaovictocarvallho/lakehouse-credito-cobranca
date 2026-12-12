@@ -73,16 +73,10 @@ def test_pipeline_completo(ambiente: dict[str, str], banco_exclusivo: str):
     _rodar(ambiente, "lumen.db.cli", "migrate")
     _rodar(ambiente, "lumen.generator.cli", "bootstrap", "--config", config)
     _rodar(ambiente, "lumen.generator.cli", "daily", "--dias", "3", "--config", config)
-    saida = _rodar(
-        ambiente,
-        "lumen.ingestion.cli",
-        "postgres",
-        "--data-execucao",
-        "2026-12-03",
-        "--run-id",
-        "e2e1",
-    )
+    # sem --data-execucao: a data lógica é a data simulada (bootstrap + 3 dias)
+    saida = _rodar(ambiente, "lumen.ingestion.cli", "postgres", "--run-id", "e2e1")
     assert "e2e1" in saida
+    assert "2026-12-03" in saida
 
     lake = Path(ambiente["LUMEN_LAKE_PATH"])
     with psycopg.connect(banco_exclusivo) as conn:
@@ -90,6 +84,7 @@ def test_pipeline_completo(ambiente: dict[str, str], banco_exclusivo: str):
         for tabela in TABELAS:
             no_banco = conn.execute(f"SELECT count(*) FROM core.{tabela}").fetchone()[0]
             arquivos = list((lake / "bronze" / "postgres" / tabela).rglob("e2e1.parquet"))
+            assert {a.parent.name for a in arquivos} == {"ingestion_date=2026-12-03"}
             na_bronze = sum(pq.read_metadata(a).num_rows for a in arquivos)
             assert na_bronze == no_banco, tabela
         status = conn.execute(

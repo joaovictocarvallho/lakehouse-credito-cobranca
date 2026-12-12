@@ -82,8 +82,8 @@ regras:
   - id: QR-009
     tabela: pagamento
     dimensao: validade
-    descricao: Nenhum pagamento no futuro em relação à ingestão.
-    expressao: pago_em <= _ingested_at
+    descricao: Nenhum pagamento depois da data de negócio da ingestão (data simulada, não o relógio).
+    expressao: to_date(pago_em) <= date_add(_data_execucao, 1)
     severidade: bloqueante
     limiar_pct: 0
 
