@@ -52,3 +52,70 @@ uv run lumen-ingestao bcb --desde 2024-12-01     # carga histórica do horizonte
 ```
 
 Os testes ([`tests/unit/test_bcb_sgs.py`](../tests/unit/test_bcb_sgs.py)) simulam a API com a biblioteca `responses`, então rodam sem internet, inclusive no CI.
+
+## Banco transacional: extração incremental (Etapa 5)
+
+| Item | Valor |
+| --- | --- |
+| Configuração | [`config/ingestao.yaml`](../config/ingestao.yaml) |
+| Código | [`src/lumen/ingestion/postgres_incremental.py`](../src/lumen/ingestion/postgres_incremental.py) |
+| Controle | `etl.watermarks` (até onde cada tabela foi lida) e `etl.execucoes` (auditoria de cada passo) |
+| Formato | Parquet com compressão zstd, tipado a partir do `information_schema` |
+
+```text
+data/lake/bronze/postgres/parcela/ingestion_date=2026-12-07/20261212T164919Z_364044.parquet
+```
+
+### Algoritmo
+
+```mermaid
+sequenceDiagram
+  participant ING as Extrator
+  participant PG as PostgreSQL
+  participant BR as Bronze
+  ING->>PG: lê watermark salvo e now() (limite superior)
+  ING->>PG: SELECT ... WHERE updated_at > watermark - janela AND updated_at <= limite
+  PG-->>ING: linhas em lotes (cursor de servidor)
+  ING->>BR: grava Parquet temporário e renomeia (atômico)
+  ING->>PG: avança watermark + registra execução (mesma transação)
+```
+
+1. O **limite superior** é o `now()` da própria transação de leitura. Isso deixa a extração consistente: tudo o que ela vê tem `updated_at` até esse instante.
+2. A **janela de segurança** (`LUMEN_INGESTAO_LOOKBACK_MIN`, padrão 10 min) relê alguns minutos antes do watermark, para não perder linhas de transações que ainda estavam abertas na execução anterior. Isso gera repetições de propósito, resolvidas na silver: é o padrão "pelo menos uma vez + deduplicação".
+3. O **watermark só avança depois** que o arquivo foi gravado. Se o processo cair entre os dois passos, repetir o mesmo `run_id` encontra o arquivo e recupera o watermark gravado nos metadados do próprio Parquet (`lumen.wm_fim`).
+4. Tabelas de domínio (`produto`, `assessoria`) usam **carga completa**.
+
+### Tipos
+
+| PostgreSQL | Parquet |
+| --- | --- |
+| `numeric(p,s)` | `decimal128(p,s)`; dinheiro nunca vira float |
+| `timestamptz` | `timestamp[us, tz=UTC]` |
+| `date` | `date32` |
+| `bigint`, `integer`, `smallint` | `int64`, `int32`, `int16` |
+| `text`, `char` | `string` |
+
+Colunas de linhagem acrescentadas: `_run_id`, `_ingested_at`, `_source`, `_data_execucao`.
+
+### Limitações conhecidas
+
+- **Exclusões físicas não são capturadas.** O OLTP usa exclusão lógica (`deleted_at`) por isso; CDC com Debezium é extensão.
+- **Relógio do banco.** O watermark compara horários do próprio PostgreSQL, então diferenças de relógio entre máquinas não afetam a extração.
+- **Transação aberta.** A ingestão recusa uma conexão com transação pendente, porque precisa controlar a própria transação de leitura.
+
+### Como rodar
+
+```bash
+make ingest                         # data de execução = hoje
+make pipeline DIAS=1                # simula um dia e ingere
+uv run lumen-ingestao postgres --tabela parcela --tabela pagamento
+```
+
+A tabela `etl.execucoes` responde à pergunta operacional 10 ("o pipeline rodou hoje, com quantas linhas?"):
+
+```sql
+SELECT entidade, status, linhas_lidas, fim - inicio AS duracao
+FROM etl.execucoes
+WHERE run_id = (SELECT run_id FROM etl.execucoes ORDER BY inicio DESC LIMIT 1)
+ORDER BY entidade;
+```

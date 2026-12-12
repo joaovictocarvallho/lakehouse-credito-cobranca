@@ -9,7 +9,7 @@ RUN := uv run
 DIAS ?= 1
 DATA ?= $(shell date +%F)
 
-.PHONY: help setup lint format test test-int up down db-migrate db-status db-reset seed simulate sim-resumo ingest-bcb clean
+.PHONY: help setup lint format test test-int up down db-migrate db-status db-reset seed simulate sim-resumo ingest-bcb ingest pipeline clean
 
 help: ## Lista os comandos disponíveis
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -58,6 +58,11 @@ sim-resumo: ## Mostra os volumes que o gerador vai produzir (sem tocar no banco)
 
 ingest-bcb: ## Extrai as séries do Banco Central para a bronze (DATA=AAAA-MM-DD)
 	$(RUN) lumen-ingestao bcb --data-execucao $(DATA)
+
+ingest: ## Extrai o PostgreSQL para a bronze, incremental (DATA=AAAA-MM-DD)
+	$(RUN) lumen-ingestao postgres --data-execucao $(DATA)
+
+pipeline: simulate ingest ## Simula DIAS dias e ingere (cresce a cada etapa)
 
 clean: ## Remove caches locais
 	rm -rf .pytest_cache .ruff_cache .coverage htmlcov

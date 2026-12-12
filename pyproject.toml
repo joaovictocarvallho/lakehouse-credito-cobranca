@@ -10,6 +10,7 @@ dependencies = [
     "faker>=30",
     "holidays>=0.60",
     "psycopg[binary]>=3.2",
+    "pyarrow>=17",
     "pydantic-settings>=2.4",
     "python-dateutil>=2.9",
     "pyyaml>=6.0",
@@ -70,3 +71,6 @@ markers = [
 [tool.coverage.run]
 source = ["src/lumen"]
 branch = true
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["typer.Option", "typer.Argument"]
