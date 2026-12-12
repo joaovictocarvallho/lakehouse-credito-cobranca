@@ -123,6 +123,7 @@ make help                   # lista todos os comandos
 - [Dicionário de dados](docs/dicionario/banco.md)
 - [Dados sintéticos](docs/dados-sinteticos.md)
 - [Ingestão para a bronze](docs/ingestao.md)
+- [Qualidade de dados (proposta)](docs/05-qualidade-de-dados.md)
 - [Decisões (ADRs)](docs/adr/)
 - [Plano de etapas](docs/plano-de-etapas.md)
 

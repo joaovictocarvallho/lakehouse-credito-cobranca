@@ -17,4 +17,5 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 - Dicionário de dados gerado dos comentários do banco (migração V005, `make dicionario`), com teste que impede o arquivo de ficar desatualizado.
 - Teste de ponta a ponta pelos comandos reais (migrate, bootstrap, daily, ingestão) num banco exclusivo; `make e2e`.
 - ADR-0004 (proposto): versões de Spark, Delta Lake, PyDeequ e Java para as Etapas 6 e 7.
+- Catálogo de regras de qualidade proposto (17 regras, 6 dimensões) em `config/regras_qualidade.yaml` e `docs/05-qualidade-de-dados.md`, com teste de coerência com o gerador.
 - Documentação de escopo, arquitetura, glossário e plano de etapas.

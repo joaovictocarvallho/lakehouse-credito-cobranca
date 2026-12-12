@@ -1,0 +1,157 @@
+# Catálogo de regras de qualidade (Etapa 7) — PROPOSTA para revisão.
+#
+# severidade:
+#   bloqueante -> o registro vai para a quarentena; acima de `limiar_pct` o passo falha
+#   alerta     -> o resultado é registrado e o pipeline segue
+# expressao: condição que um registro VÁLIDO satisfaz (Spark SQL), quando a regra é por linha.
+#   Regras de conjunto (unicidade, reconciliação, atualidade) descrevem a verificação em `verificacao`.
+# cobre_sujeira: problemas injetados pelo gerador (config/simulacao.yaml -> sujeira) que a regra detecta.
+
+dimensoes: [completude, unicidade, validade, integridade, consistencia, atualidade]
+
+regras:
+  # ------------------------------------------------------------- completude
+  - id: QR-001
+    tabela: parcela
+    dimensao: completude
+    descricao: Toda parcela tem contrato, vencimento e valor.
+    expressao: contrato_id IS NOT NULL AND data_vencimento IS NOT NULL AND valor_parcela IS NOT NULL
+    severidade: bloqueante
+    limiar_pct: 0
+
+  - id: QR-002
+    tabela: pagamento
+    dimensao: completude
+    descricao: Todo pagamento tem momento, valor e id do gateway.
+    expressao: pago_em IS NOT NULL AND valor IS NOT NULL AND id_transacao_gateway IS NOT NULL
+    severidade: bloqueante
+    limiar_pct: 0
+
+  # ------------------------------------------------------------- unicidade
+  - id: QR-003
+    tabela: pagamento
+    dimensao: unicidade
+    descricao: Um pagamento por id_transacao_gateway. Duplicatas são reenvios do gateway.
+    verificacao: contar id_transacao_gateway com mais de uma linha; manter a de menor pagamento_id
+    severidade: alerta
+    acao: deduplicar e registrar quantas duplicatas foram removidas
+    cobre_sujeira: [p_pagamento_duplicado]
+
+  - id: QR-004
+    tabela: parcela
+    dimensao: unicidade
+    descricao: Uma parcela por (contrato_id, numero) na silver.
+    verificacao: contar pares (contrato_id, numero) repetidos depois da deduplicação por versão
+    severidade: bloqueante
+    limiar_pct: 0
+
+  # ------------------------------------------------------------- validade
+  - id: QR-005
+    tabela: parcela
+    dimensao: validade
+    descricao: Valor da parcela positivo.
+    expressao: valor_parcela > 0
+    severidade: bloqueante
+    limiar_pct: 0
+
+  - id: QR-006
+    tabela: cliente
+    dimensao: validade
+    descricao: UF é uma das 27 siglas oficiais.
+    expressao: uf IN ('AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO')
+    severidade: bloqueante
+    limiar_pct: 0
+
+  - id: QR-007
+    tabela: cliente
+    dimensao: validade
+    descricao: CPF com 11 dígitos e dígitos verificadores válidos (verificado antes da pseudonimização).
+    expressao: cpf_valido(cpf)
+    severidade: bloqueante
+    limiar_pct: 0
+
+  - id: QR-008
+    tabela: cliente
+    dimensao: validade
+    descricao: Telefone no formato (DD) 9XXXX-XXXX depois da normalização.
+    expressao: telefone_normalizado RLIKE '^\(\d{2}\) 9\d{4}-\d{4}$'
+    severidade: alerta
+    acao: manter o registro e marcar telefone_valido = false
+    cobre_sujeira: [p_telefone_mal_formatado]
+
+  - id: QR-009
+    tabela: pagamento
+    dimensao: validade
+    descricao: Nenhum pagamento no futuro em relação à ingestão.
+    expressao: pago_em <= _ingested_at
+    severidade: bloqueante
+    limiar_pct: 0
+
+  # ------------------------------------------------------------- integridade
+  - id: QR-010
+    tabela: parcela
+    dimensao: integridade
+    descricao: Toda parcela aponta para um contrato existente na silver.
+    verificacao: anti-join parcela x contrato por contrato_id
+    severidade: bloqueante
+    acao: quarentena (pode ser chegada fora de ordem; reprocessar na execução seguinte)
+    limiar_pct: 0
+
+  - id: QR-011
+    tabela: pagamento
+    dimensao: integridade
+    descricao: Todo pagamento aponta para uma parcela ou parcela de acordo existente.
+    verificacao: anti-join pagamento x parcela e x parcela_acordo
+    severidade: bloqueante
+    acao: quarentena
+    limiar_pct: 0
+
+  # ------------------------------------------------------------- consistência
+  - id: QR-012
+    tabela: cliente
+    dimensao: consistencia
+    descricao: Cidade padronizada pertence à lista de cidades conhecidas da UF.
+    verificacao: join da cidade padronizada (sem acento, caixa e espaços) com a lista de referência
+    severidade: alerta
+    acao: registrar grafias não reconhecidas para ampliar a padronização
+    cobre_sujeira: [p_cidade_grafia_variante]
+
+  - id: QR-013
+    tabela: pagamento
+    dimensao: consistencia
+    descricao: Valor pago igual ao valor da parcela paga.
+    verificacao: join com parcela/parcela_acordo e comparação de valores
+    severidade: alerta
+
+  - id: QR-014
+    tabela: pagamento
+    dimensao: consistencia
+    descricao: Pagamentos registrados mais de 1 dia depois do pagamento real (chegada tardia).
+    expressao: datediff(created_at, pago_em) <= 1
+    severidade: alerta
+    acao: manter; métricas usam pago_em e os snapshots precisam ser recalculáveis
+    cobre_sujeira: [p_pagamento_registro_tardio]
+
+  - id: QR-015
+    tabela: acordo
+    dimensao: consistencia
+    descricao: Valor acordado não supera a dívida.
+    expressao: valor_acordado <= valor_divida
+    severidade: bloqueante
+    limiar_pct: 0
+
+  # ------------------------------------------------------------- atualidade
+  - id: QR-016
+    tabela: "*"
+    dimensao: atualidade
+    descricao: Cada tabela da silver foi atualizada nas últimas 26 horas.
+    verificacao: max(_ingested_at) por tabela comparado com o horário da execução
+    severidade: alerta
+
+  - id: QR-017
+    tabela: "*"
+    dimensao: completude
+    descricao: Reconciliação bronze x silver — toda chave da bronze está na silver ou na quarentena.
+    verificacao: contagem de chaves distintas na bronze = silver + quarentena
+    severidade: bloqueante
+    limiar_pct: 0
