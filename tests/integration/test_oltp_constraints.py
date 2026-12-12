@@ -125,7 +125,8 @@ def test_view_de_vencidas_usa_a_data_simulada(conn: psycopg.Connection):
         (contrato_id, vencimento),
     )
     conn.execute(
-        "INSERT INTO sim.controle (chave, valor) VALUES ('ultima_data', %s)",
+        "INSERT INTO sim.controle (chave, valor) VALUES ('ultima_data', %s) "
+        "ON CONFLICT (chave) DO UPDATE SET valor = EXCLUDED.valor",
         ((vencimento + timedelta(days=12)).isoformat(),),
     )
     dias = conn.execute(
