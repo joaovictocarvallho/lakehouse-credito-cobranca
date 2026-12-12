@@ -33,7 +33,9 @@ class ResumoCarga:
 
 
 def _ler_controle(conn: psycopg.Connection) -> dict[str, str]:
-    return dict(conn.execute("SELECT chave, valor FROM sim.controle").fetchall())
+    # transação própria: não deixa uma transação implícita aberta para quem chamou
+    with conn.transaction():
+        return dict(conn.execute("SELECT chave, valor FROM sim.controle").fetchall())
 
 
 def _gravar_controle(conn: psycopg.Connection, **valores: str) -> None:
@@ -68,15 +70,15 @@ def carregar_bootstrap(
     conn: psycopg.Connection, linha_do_tempo: LinhaDoTempo, parametros: Parametros
 ) -> dict[str, int]:
     """Carrega o histórico até `data_bootstrap` num banco ainda vazio."""
-    controle = _ler_controle(conn)
-    if "ultima_data" in controle:
-        raise ErroCarga(
-            f"O banco já foi carregado até {controle['ultima_data']}. "
-            "Use `daily` para avançar ou `make db-reset` para recomeçar."
-        )
     dia = parametros.data_bootstrap
     contagens: dict[str, int] = {}
     with conn.transaction():
+        controle = _ler_controle(conn)
+        if "ultima_data" in controle:
+            raise ErroCarga(
+                f"O banco já foi carregado até {controle['ultima_data']}. "
+                "Use `daily` para avançar ou `make db-reset` para recomeçar."
+            )
         for tabela in TABELAS:
             colunas = COLUNAS[tabela]
             linhas = linha_do_tempo.linhas_ate(tabela, dia)

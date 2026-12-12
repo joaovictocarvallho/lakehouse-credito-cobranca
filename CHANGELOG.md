@@ -4,10 +4,14 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 
 ## [Não lançado]
 
+### Corrigido
+- Leituras de controle (migrações e simulador) deixavam uma transação implícita aberta, transformando transações seguintes em savepoints.
+
 ### Adicionado
 - Etapa 0: estrutura do repositório, `pyproject.toml` com uv, `Makefile`, `docker-compose.yml` com PostgreSQL 16, pre-commit, CI no GitHub Actions, Dependabot, modelos de issue, PR, ADR e diário.
 - Etapa 1 (proposta): priorização MoSCoW, matriz pergunta x dados, glossário com fórmulas, ADR-0003 e `config/simulacao.yaml`.
 - Etapa 2: esquema OLTP no PostgreSQL (9 tabelas, constraints, índices, triggers de `updated_at`), schema `sim`, views operacionais, aplicador de migrações com checksum (`lumen-db`) e testes de integração.
 - Etapa 3: gerador de dados sintéticos determinístico (`lumen-gerador bootstrap | daily | resumo`), com régua de cobrança, acordos, mudança de score e sujeira controlada; testes de determinismo, invariantes e de equivalência entre banco e linha do tempo.
 - Etapa 4: extrator das séries do Banco Central (SGS) para a bronze, com retry, timeout, janelas de 10 anos, gravação atômica e metadados; testes com respostas simuladas.
+- Etapa 5: ingestão incremental do PostgreSQL para Parquet na bronze, com watermark, janela de segurança, cursor de servidor, gravação atômica, recuperação de watermark e auditoria em `etl.execucoes`.
 - Documentação de escopo, arquitetura, glossário e plano de etapas.

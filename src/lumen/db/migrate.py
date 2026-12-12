@@ -76,9 +76,9 @@ def _garantir_tabela_controle(conn: psycopg.Connection) -> None:
 
 def migracoes_aplicadas(conn: psycopg.Connection) -> dict[int, str]:
     """Retorna {versao: checksum} das migrações já aplicadas."""
-    _garantir_tabela_controle(conn)
-    conn.commit()
-    linhas = conn.execute("SELECT versao, checksum FROM meta.migracoes").fetchall()
+    with conn.transaction():
+        _garantir_tabela_controle(conn)
+        linhas = conn.execute("SELECT versao, checksum FROM meta.migracoes").fetchall()
     return dict(linhas)
 
 

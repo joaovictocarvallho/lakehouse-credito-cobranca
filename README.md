@@ -3,7 +3,7 @@
 > Plataforma de dados de ponta a ponta para uma fintech fictícia de crédito digital.
 > **Todos os dados são sintéticos.** Os padrões encontrados refletem as regras do gerador, não o mercado real.
 
-**Status:** em planejamento — Etapa 0 (ambiente e repositório). Veja o [plano de etapas](docs/plano-de-etapas.md).
+**Status:** Etapas 0 a 5 implementadas e em revisão (PRs #1 a #6); Etapa 1 aguarda revisão de negócio. Veja o [plano de etapas](docs/plano-de-etapas.md).
 
 ## O problema
 
@@ -82,12 +82,12 @@ Detalhes, organização do lake e versão em nuvem em [docs/02-arquitetura.md](d
 
 | Etapa | Entrega | Status |
 | --- | --- | --- |
-| 0 | Ambiente, repositório e fundações | Em andamento |
-| 1 | Problema de negócio, escopo e métricas | Rascunho publicado |
-| 2 | Modelagem OLTP e banco transacional | Pendente |
-| 3 | Gerador de dados sintéticos | Pendente |
-| 4 | Fonte pública: API do Banco Central | Pendente |
-| 5 | Ingestão para a bronze | Pendente |
+| 0 | Ambiente, repositório e fundações | Em revisão |
+| 1 | Problema de negócio, escopo e métricas | Proposta em revisão |
+| 2 | Modelagem OLTP e banco transacional | Em revisão |
+| 3 | Gerador de dados sintéticos | Em revisão |
+| 4 | Fonte pública: API do Banco Central | Em revisão |
+| 5 | Ingestão para a bronze | Em revisão |
 | 6 | Bronze para silver com PySpark e Delta | Pendente |
 | 7 | Qualidade de dados e quarentena | Pendente |
 | 8 | Data Warehouse dimensional com dbt + DuckDB | Pendente |
@@ -107,6 +107,10 @@ cp .env.example .env        # edite a senha do PostgreSQL
 make setup                  # dependências + hooks do pre-commit
 make lint test              # verificações locais
 make up                     # sobe o PostgreSQL em Docker
+make seed                   # migrações + histórico simulado até 2026-11-30
+make pipeline DIAS=7        # simula 7 dias e ingere na bronze
+make ingest-bcb             # séries do Banco Central (precisa de internet)
+make test-int               # testes de integração (usa o PostgreSQL)
 make help                   # lista todos os comandos
 ```
 
@@ -115,6 +119,10 @@ make help                   # lista todos os comandos
 - [Negócio e escopo](docs/01-negocio-e-escopo.md)
 - [Arquitetura](docs/02-arquitetura.md)
 - [Glossário de métricas](docs/glossario.md)
+- [Modelagem OLTP](docs/03-modelagem-oltp.md)
+- [Dados sintéticos](docs/dados-sinteticos.md)
+- [Ingestão para a bronze](docs/ingestao.md)
+- [Decisões (ADRs)](docs/adr/)
 - [Plano de etapas](docs/plano-de-etapas.md)
 
 ## Privacidade

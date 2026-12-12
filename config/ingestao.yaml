@@ -1,0 +1,17 @@
+# Ingestão do PostgreSQL para a bronze (Etapa 5).
+# modo completo: relê a tabela inteira (tabelas pequenas de domínio)
+# modo incremental: lê só o que mudou desde o último watermark
+
+postgres:
+  schema: core
+  tamanho_lote: 50000      # linhas por lote ao ler e gravar o Parquet
+  tabelas:
+    - {nome: produto, modo: completo}
+    - {nome: assessoria, modo: completo}
+    - {nome: cliente, modo: incremental, coluna: updated_at}
+    - {nome: contrato, modo: incremental, coluna: updated_at}
+    - {nome: parcela, modo: incremental, coluna: updated_at}
+    - {nome: acordo, modo: incremental, coluna: updated_at}
+    - {nome: parcela_acordo, modo: incremental, coluna: updated_at}
+    - {nome: pagamento, modo: incremental, coluna: updated_at}
+    - {nome: acao_cobranca, modo: incremental, coluna: updated_at}
