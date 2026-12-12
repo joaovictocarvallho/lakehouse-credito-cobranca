@@ -9,4 +9,5 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 - Etapa 1 (proposta): priorização MoSCoW, matriz pergunta x dados, glossário com fórmulas, ADR-0003 e `config/simulacao.yaml`.
 - Etapa 2: esquema OLTP no PostgreSQL (9 tabelas, constraints, índices, triggers de `updated_at`), schema `sim`, views operacionais, aplicador de migrações com checksum (`lumen-db`) e testes de integração.
 - Etapa 3: gerador de dados sintéticos determinístico (`lumen-gerador bootstrap | daily | resumo`), com régua de cobrança, acordos, mudança de score e sujeira controlada; testes de determinismo, invariantes e de equivalência entre banco e linha do tempo.
+- Etapa 4: extrator das séries do Banco Central (SGS) para a bronze, com retry, timeout, janelas de 10 anos, gravação atômica e metadados; testes com respostas simuladas.
 - Documentação de escopo, arquitetura, glossário e plano de etapas.
