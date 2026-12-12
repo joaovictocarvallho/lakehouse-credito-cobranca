@@ -7,9 +7,14 @@ license = { text = "MIT" }
 authors = [{ name = "João Victor" }]
 requires-python = ">=3.11,<3.14"
 dependencies = [
+    "faker>=30",
+    "holidays>=0.60",
     "psycopg[binary]>=3.2",
     "pydantic-settings>=2.4",
+    "python-dateutil>=2.9",
+    "pyyaml>=6.0",
     "typer>=0.12",
+    "tzdata>=2024.1",
 ]
 
 [dependency-groups]
@@ -23,6 +28,7 @@ dev = [
 
 [project.scripts]
 lumen-db = "lumen.db.cli:app"
+lumen-gerador = "lumen.generator.cli:app"
 
 [build-system]
 requires = ["hatchling"]
@@ -40,6 +46,7 @@ src = ["src", "tests"]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "PL", "RUF"]
 ignore = [
     "PLR0913",  # funções de simulação recebem muitos parâmetros de configuração
+    "PLR0917",
     "PLR2004",  # números de regra de negócio são explicados em comentários
     "RUF001",   # textos em português usam caracteres acentuados
     "RUF002",
