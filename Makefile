@@ -9,7 +9,7 @@ RUN := uv run
 DIAS ?= 1
 DATA ?= $(shell date +%F)
 
-.PHONY: help setup lint format test test-int up down db-migrate db-status db-reset seed simulate sim-resumo ingest-bcb ingest pipeline clean
+.PHONY: help setup lint format test test-int up down db-migrate db-status db-reset dicionario seed simulate sim-resumo ingest-bcb ingest pipeline clean
 
 help: ## Lista os comandos disponíveis
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -46,6 +46,9 @@ db-status: ## Mostra as migrações aplicadas e pendentes
 
 db-reset: ## Apaga e recria os schemas do projeto (CUIDADO: apaga os dados)
 	$(RUN) lumen-db reset --sim
+
+dicionario: ## Regera docs/dicionario/banco.md a partir dos comentários do banco
+	$(RUN) lumen-db dicionario
 
 seed: db-migrate ## Carrega o histórico simulado até data_bootstrap
 	$(RUN) lumen-gerador bootstrap

@@ -14,4 +14,5 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); 
 - Etapa 3: gerador de dados sintéticos determinístico (`lumen-gerador bootstrap | daily | resumo`), com régua de cobrança, acordos, mudança de score e sujeira controlada; testes de determinismo, invariantes e de equivalência entre banco e linha do tempo.
 - Etapa 4: extrator das séries do Banco Central (SGS) para a bronze, com retry, timeout, janelas de 10 anos, gravação atômica e metadados; testes com respostas simuladas.
 - Etapa 5: ingestão incremental do PostgreSQL para Parquet na bronze, com watermark, janela de segurança, cursor de servidor, gravação atômica, recuperação de watermark e auditoria em `etl.execucoes`.
+- Dicionário de dados gerado dos comentários do banco (migração V005, `make dicionario`), com teste que impede o arquivo de ficar desatualizado.
 - Documentação de escopo, arquitetura, glossário e plano de etapas.

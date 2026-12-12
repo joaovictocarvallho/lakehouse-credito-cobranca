@@ -120,6 +120,7 @@ make help                   # lista todos os comandos
 - [Arquitetura](docs/02-arquitetura.md)
 - [Glossário de métricas](docs/glossario.md)
 - [Modelagem OLTP](docs/03-modelagem-oltp.md)
+- [Dicionário de dados](docs/dicionario/banco.md)
 - [Dados sintéticos](docs/dados-sinteticos.md)
 - [Ingestão para a bronze](docs/ingestao.md)
 - [Decisões (ADRs)](docs/adr/)

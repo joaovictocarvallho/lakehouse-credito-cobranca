@@ -5,6 +5,7 @@ O banco transacional simula o sistema de empréstimos da Lumen Crédito (empresa
 - **Esquema físico:** [`sql/migrations/V001__core_schema.sql`](../sql/migrations/V001__core_schema.sql)
 - **Views operacionais:** [`sql/migrations/V003__core_views.sql`](../sql/migrations/V003__core_views.sql)
 - **Aplicar:** `make db-migrate` · **Recriar do zero:** `make db-reset`
+- **Dicionário de dados:** [`docs/dicionario/banco.md`](dicionario/banco.md), gerado dos comentários do banco com `make dicionario`
 
 ## Modelo conceitual
 

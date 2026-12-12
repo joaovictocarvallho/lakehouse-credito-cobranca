@@ -1,10 +1,13 @@
 """Linha de comando do banco: `lumen-db migrate | status | reset`."""
 
 import logging
+from pathlib import Path
 
 import typer
 
+from lumen.config import RAIZ_PROJETO
 from lumen.db.conexao import conectar
+from lumen.db.dicionario import colunas_sem_comentario, gerar_markdown, ler_catalogo
 from lumen.db.migrate import aplicar_migracoes, listar_migracoes, migracoes_aplicadas, resetar
 
 app = typer.Typer(help="Migrações do banco transacional.", no_args_is_help=True)
@@ -45,6 +48,25 @@ def reset(
         resetar(conn)
         novas = aplicar_migracoes(conn)
     typer.echo(f"Banco recriado com {len(novas)} migração(ões).")
+
+
+CAMINHO_DICIONARIO = RAIZ_PROJETO / "docs" / "dicionario" / "banco.md"
+
+
+@app.command()
+def dicionario(
+    saida: Path = typer.Option(CAMINHO_DICIONARIO, "--saida", help="Arquivo Markdown gerado."),
+) -> None:
+    """Gera o dicionário de dados a partir dos comentários do banco."""
+    with conectar() as conn:
+        tabelas = ler_catalogo(conn)
+    faltando = colunas_sem_comentario(tabelas)
+    if faltando:
+        typer.echo("Colunas sem comentário: " + ", ".join(faltando))
+        raise typer.Exit(code=1)
+    saida.parent.mkdir(parents=True, exist_ok=True)
+    saida.write_text(gerar_markdown(tabelas), encoding="utf-8")
+    typer.echo(f"{len(tabelas)} tabelas documentadas em {saida}")
 
 
 if __name__ == "__main__":
